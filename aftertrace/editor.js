@@ -1,3 +1,4 @@
+import {itemArtwork, roleArtwork} from "./art.js";
 import {
   roles, sizes, objects, directions, maxValue, cellKey, isLock, emptyLevel, validate,
   TestRun, gameplayParts, contentHash, importLevel
@@ -107,19 +108,6 @@ function frame() {
   return {...viewport, cols, rows};
 }
 
-function symbol(role) {
-  return element("span", `role-symbol role-${role}`, role);
-}
-
-function feature(item, points) {
-  const icons = {gold: "★", black_point: "★", white_point: "★"};
-  const name = item.type;
-  const icon = element("span", `feature ${name}`, isLock(name) ? item.required : icons[name]);
-  icon.setAttribute("aria-hidden", "true");
-  if (name === "purple" && points >= item.required) icon.classList.add("open");
-  return icon;
-}
-
 function renderBoard() {
   const {x, y, cols, rows} = frame();
   const state = run?.state;
@@ -153,13 +141,15 @@ function renderBoard() {
     const role = occupants.get(key);
     const selected = role && role === state?.selected;
     const points = state?.points ?? level.initial_points;
-    const contents = JSON.stringify([color, item, role, selected, item?.type === "purple" && points >= item.required]);
+    const open = item?.type === "purple" && points >= item.required;
+    const contents = JSON.stringify([color, item, role, selected, open]);
     if (node.dataset.contents === contents) continue;
     node.dataset.contents = contents;
     node.className = `cell ${color}${role ? " occupied" : ""}${selected ? " selected" : ""}`;
     const features = [];
-    if (item) features.push(feature(item, points));
-    if (role) features.push(symbol(role));
+    const dark = color === "black";
+    if (item) features.push(itemArtwork(item, {dark, open, occupied: Boolean(role)}));
+    if (role) features.push(roleArtwork(role, {dark, selected}));
     node.replaceChildren(...features);
     node.setAttribute("aria-label", [
       `(${key})`, brushLabels[color], item && objects[item.type], isLock(item?.type) && item.required,
@@ -171,6 +161,7 @@ function renderBoard() {
 
 function render() {
   renderBoard();
+  board.parentElement.classList.toggle("playing", Boolean(run));
   get("editor-toolbar").hidden = Boolean(run);
   get("editor-controls").hidden = Boolean(run);
   get("test-toolbar").hidden = !run;
@@ -214,7 +205,11 @@ for (const [tool, label] of Object.entries(brushLabels)) {
   const button = element("button", "", "");
   button.dataset.tool = tool;
   const icon = element("span", `palette-icon ${tool}`);
-  if (Object.hasOwn(objects, tool)) icon.append(feature({type: tool}, -1));
+  if (Object.hasOwn(objects, tool)) {
+    const dark = tool === "white_point";
+    icon.classList.add(dark ? "black" : "white");
+    icon.append(itemArtwork({type: tool}, {dark}));
+  }
   button.append(icon, element("span", "", label));
   button.addEventListener("click", () => {brush = tool; render();});
   palette.append(button);
@@ -224,7 +219,9 @@ for (const role of roles) {
   const button = element("button", "", "");
   button.dataset.tool = role;
   button.setAttribute("aria-label", `角色 ${role}`);
-  button.append(symbol(role));
+  const preview = element("span", `role-preview ${role === "C" || role === "D" ? "black" : "white"}`);
+  preview.append(roleArtwork(role));
+  button.append(preview);
   button.addEventListener("pointerdown", event => startGesture(event, null, role));
   button.addEventListener("click", event => {
     if (event.detail === 0) {brush = role; render();}
@@ -352,8 +349,9 @@ function applyStroke(point) {
 
 function showRoleDrag(event) {
   if (!gesture.ghost) {
-    gesture.ghost = symbol(gesture.role);
-    gesture.ghost.classList.add("drag-role");
+    const dark = gesture.role === "C" || gesture.role === "D";
+    gesture.ghost = element("span", `role-preview drag-role ${dark ? "black" : "white"}`);
+    gesture.ghost.append(roleArtwork(gesture.role, {dark}));
     document.body.append(gesture.ghost);
   }
   gesture.ghost.style.left = `${event.clientX}px`;
