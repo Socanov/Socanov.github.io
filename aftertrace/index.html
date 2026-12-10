@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f6f3">
+  <title>余迹 · 关卡编辑器</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./editor.js"></script>
+</head>
+<body>
+  <main class="app">
+    <header class="masthead">
+      <div class="brand-mark" aria-hidden="true"></div>
+      <div><h1>余迹 <span>Aftertrace</span></h1><p>关卡编辑器</p></div>
+    </header>
+
+    <section id="editor-toolbar" class="toolbar" aria-label="关卡操作">
+      <div class="button-group">
+        <button id="import">导入</button>
+        <button id="export">导出</button>
+        <button id="test" class="primary">测试</button>
+      </div>
+      <div class="button-group history">
+        <button id="undo" aria-label="撤回" title="撤回">↶</button>
+        <button id="redo" aria-label="复原" title="复原">↷</button>
+      </div>
+    </section>
+    <section id="test-toolbar" class="toolbar" aria-label="测试状态" hidden>
+      <button id="back">← 返回编辑</button>
+      <div class="stats"><span>积分 <strong id="points">0</strong></span><span>步数 <strong id="steps">0</strong></span></div>
+    </section>
+
+    <section class="map-card" aria-label="地图">
+      <div class="map-header"><h2 id="map-title">关卡画布</h2><span id="map-info"></span></div>
+      <div class="map-stage"><div id="board" class="board" aria-label="关卡格子"></div></div>
+      <p id="status" class="status" role="status">点按放置 · 滑动连画 · 长按清除</p>
+    </section>
+
+    <section id="editor-controls" class="control-card" aria-label="绘制工具">
+      <div class="control-heading">
+        <h2>绘制工具</h2>
+        <label class="size-label">地图大小 <select id="map-size"></select></label>
+      </div>
+      <div id="palette" class="palette" aria-label="元素笔刷"></div>
+      <div class="character-section">
+        <div><h2>角色</h2><p>拖到格子，或先点选再放置</p></div>
+        <div id="roles" class="role-tools"></div>
+      </div>
+      <details class="settings">
+        <summary>关卡信息与画布原点</summary>
+        <div class="fields">
+          <label>关卡 ID<input id="level-id" type="number" step="1" inputmode="numeric"></label>
+          <label>类别<select id="level-category"><option value="basic">基础</option><option value="extra">额外</option><option value="challenge">挑战</option></select></label>
+          <label>关卡名称<input id="level-name" type="text"></label>
+          <label>初始积分<input id="initial-points" type="number" min="0" max="2147483647" step="1" inputmode="numeric"></label>
+          <label>画布原点 X<input id="origin-x" type="number" step="1" inputmode="numeric"></label>
+          <label>画布原点 Y<input id="origin-y" type="number" step="1" inputmode="numeric"></label>
+          <label>玩家提示<textarea id="level-hint" rows="2"></textarea></label>
+          <label>作者备注<textarea id="level-note" rows="2"></textarea></label>
+        </div>
+      </details>
+    </section>
+
+    <section id="test-controls" class="control-card test-controls" aria-label="测试操控" hidden>
+      <div class="test-actions">
+        <button id="next-role">切换角色</button>
+        <button id="test-undo">撤回</button>
+        <button id="test-reset">重置</button>
+      </div>
+      <div class="dpad" aria-label="移动方向">
+        <button data-direction="up" aria-label="上">↑</button>
+        <button data-direction="left" aria-label="左">←</button>
+        <button data-direction="right" aria-label="右">→</button>
+        <button data-direction="down" aria-label="下">↓</button>
+      </div>
+      <button id="make-solution" class="primary solution-button" hidden>生成题解</button>
+    </section>
+  </main>
+
+  <dialog id="json-dialog" aria-labelledby="json-title">
+    <form id="json-form" class="dialog-content">
+      <header><h2 id="json-title"></h2><button type="button" data-close="json-dialog" aria-label="关闭">×</button></header>
+      <label for="json-text" id="json-label"></label>
+      <textarea id="json-text" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea>
+      <p id="json-status" role="status"></p>
+      <button type="submit" class="primary" id="json-action"></button>
+    </form>
+  </dialog>
+  <dialog id="lock-dialog" aria-labelledby="lock-title">
+    <form id="lock-form" class="dialog-content">
+      <header><h2 id="lock-title"></h2><button type="button" data-close="lock-dialog" aria-label="关闭">×</button></header>
+      <label for="lock-value">所需积分</label>
+      <input id="lock-value" type="number" min="0" max="2147483647" step="1" inputmode="numeric" required>
+      <button type="submit" class="primary">保存</button>
+    </form>
+  </dialog>
+</body>
+</html>
