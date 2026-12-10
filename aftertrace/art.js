@@ -2,6 +2,7 @@
 const darkInk = "#252529";
 const lightInk = "#fcfcfc";
 const roleColors = {A: darkInk, B: "#a6a6af", C: "#ffffff", D: "#777781"};
+const roleNumbers = {A: "1", B: "2", C: "3", D: "4"};
 const rolePolygons = {
   A: [[[-.145, .03], [.145, .03], [0, .205]]],
   B: [
@@ -100,7 +101,6 @@ export function roleArtwork(role, {dark = role === "C" || role === "D", selected
       polygon(ink, vertices, {fill, ...edge});
     }
 
-    // Role identities are letters on the web because there are no number-key shortcuts.
     ink.font = `${resolution * .16}px system-ui`;
     ink.textAlign = "center";
     ink.save();
@@ -108,10 +108,10 @@ export function roleArtwork(role, {dark = role === "C" || role === "D", selected
     if (outlined) {
       ink.strokeStyle = outline;
       ink.lineWidth = resolution * .014;
-      ink.strokeText(role, .5 * resolution, .92 * resolution);
+      ink.strokeText(roleNumbers[role], .5 * resolution, .92 * resolution);
     }
     ink.fillStyle = fill;
-    ink.fillText(role, .5 * resolution, .92 * resolution);
+    ink.fillText(roleNumbers[role], .5 * resolution, .92 * resolution);
     ink.restore();
   });
 }

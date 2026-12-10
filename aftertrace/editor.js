@@ -1,4 +1,4 @@
-import {itemArtwork, roleArtwork} from "./art.js";
+import {itemArtwork, roleArtwork} from "./art.js?v=3";
 import {
   roles, sizes, objects, directions, maxValue, cellKey, isLock, emptyLevel, validate,
   TestRun, gameplayParts, contentHash, importLevel
@@ -11,6 +11,7 @@ const tray = get("roles");
 const jsonDialog = get("json-dialog");
 const lockDialog = get("lock-dialog");
 const brushLabels = {void: "无格", white: "白格", black: "黑格", ...objects};
+const desktopBrushes = ["void", "white", "black", "gold", "black_point", "white_point", "purple", "red", "door", "protection"];
 const homeStatus = "点按放置 · 滑动连画 · 长按清除";
 const fieldNames = {
   "level-id": "id", "level-category": "category", "level-name": "name",
@@ -201,33 +202,37 @@ function syncFields() {
   get("origin-y").value = viewport.y;
 }
 
-for (const [tool, label] of Object.entries(brushLabels)) {
-  const button = element("button", "", "");
-  button.dataset.tool = tool;
-  const icon = element("span", `palette-icon ${tool}`);
-  if (Object.hasOwn(objects, tool)) {
-    const dark = tool === "white_point";
-    icon.classList.add(dark ? "black" : "white");
-    icon.append(itemArtwork({type: tool}, {dark}));
-  }
-  button.append(icon, element("span", "", label));
-  button.addEventListener("click", () => {brush = tool; render();});
-  palette.append(button);
+// Row 1 is Godot's brush_preview strip, row 2 contains the role_preview tray.
+function desktopIcon(column, row = 0) {
+  const icon = element("span", "desktop-icon");
+  icon.setAttribute("aria-hidden", "true");
+  icon.style.backgroundPosition = `${column * 100 / (desktopBrushes.length - 1)}% ${row * 100}%`;
+  return icon;
 }
 
-for (const role of roles) {
+desktopBrushes.forEach((tool, index) => {
+  const button = element("button", "", "");
+  button.dataset.tool = tool;
+  button.setAttribute("aria-label", brushLabels[tool]);
+  const label = element("span", "brush-caption");
+  label.append(element("span", "brush-number", index === 0 ? "· / ~" : String(index)),
+    element("span", "brush-name", brushLabels[tool]));
+  button.append(desktopIcon(index), label);
+  button.addEventListener("click", () => {brush = tool; render();});
+  palette.append(button);
+});
+
+roles.forEach((role, index) => {
   const button = element("button", "", "");
   button.dataset.tool = role;
   button.setAttribute("aria-label", `角色 ${role}`);
-  const preview = element("span", `role-preview ${role === "C" || role === "D" ? "black" : "white"}`);
-  preview.append(roleArtwork(role));
-  button.append(preview);
+  button.append(desktopIcon(index, 1));
   button.addEventListener("pointerdown", event => startGesture(event, null, role));
   button.addEventListener("click", event => {
     if (event.detail === 0) {brush = role; render();}
   });
   tray.append(button);
-}
+});
 
 for (const label of Object.keys(sizes)) get("map-size").add(new Option(label, label));
 get("map-size").addEventListener("change", event => {
@@ -349,9 +354,8 @@ function applyStroke(point) {
 
 function showRoleDrag(event) {
   if (!gesture.ghost) {
-    const dark = gesture.role === "C" || gesture.role === "D";
-    gesture.ghost = element("span", `role-preview drag-role ${dark ? "black" : "white"}`);
-    gesture.ghost.append(roleArtwork(gesture.role, {dark}));
+    gesture.ghost = desktopIcon(roles.indexOf(gesture.role), 1);
+    gesture.ghost.classList.add("drag-role");
     document.body.append(gesture.ghost);
   }
   gesture.ghost.style.left = `${event.clientX}px`;
